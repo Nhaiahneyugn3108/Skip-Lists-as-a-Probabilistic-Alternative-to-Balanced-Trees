@@ -8,8 +8,8 @@ Student ID: 25110007
 Programming Language: C++
 Week: 1 – Understand & Plan
 Report Date: December 11, 2026
-GitHub Repository: 
-Evidence Folder
+GitHub Repository: https://github.com/Nhaiahneyugn3108/Skip-Lists-as-a-Probabilistic-Alternative-to-Balanced-Trees.git
+
 1. PROBLEM RESTATEMENT
 A Skip List is a data structure that uses multiple levels of linked lists to improve searching performance.
 Unlike a normal linked list, which searches elements sequentially, a Skip List uses higher levels as shortcuts to skip multiple elements.

@@ -1,7 +1,8 @@
 #ifndef AVLTREE_HPP
 #define AVLTREE_HPP
+
 #include <iostream>
-#include <algorithm> 
+#include <algorithm>
 
 struct AVLNode {
     int key;
@@ -9,76 +10,179 @@ struct AVLNode {
     AVLNode* right;
     int height;
 
-    AVLNode(int k) : key(k), left(nullptr), right(nullptr), height(1) {}
+    AVLNode (int k) : key( k ), left(nullptr), right( nullptr ), height (1) {}
 };
 
 class AVLTree {
 private:
     AVLNode* root;
-    // Lấy chiều cao của 1 node (nullptr thì trả về 0)
-    int getHeight(AVLNode* node) const {
-        if (node == nullptr) return 0;
-        return node->height;
+
+    int getHeight( AVLNode* node ) const {
+        return node == nullptr ? 0 : node->height;
     }
-    // Tính Balance Factor = Height(Left) - Height(Right)
-    int getBalanceFactor(AVLNode* node) const {
-        if (node == nullptr) return 0;
-        return getHeight(node->left) - getHeight(node->right);
+
+    int getBalanceFactor (AVLNode* node) const {
+        return node == nullptr ? 0 : getHeight(node->left) - getHeight (node->right);
     }
-    // Xoay phải (Right Rotation)
-    AVLNode* rotateRight(AVLNode* y) {
+
+    void updateHeight(AVLNode* node) {
+        if ( node != nullptr ) {
+            node->height = 1 + std::max( getHeight(node->left), getHeight (node->right) );
+        }
+    }
+
+    AVLNode* rotateRight(AVLNode* y ) {
         AVLNode* x = y->left;
         AVLNode* T2 = x->right;
-        // Thực hiện xoay
+
         x->right = y;
         y->left = T2;
-        // Cập nhật lại chiều cao
-        y->height = std::max(getHeight(y->left), getHeight(y->right)) + 1;
-        x->height = std::max(getHeight(x->left), getHeight(x->right)) + 1;
-        return x; // x là gốc mới
+
+        updateHeight(y);
+        updateHeight (x);
+        return x;
     }
-    // Xoay trái (Left Rotation)
-    AVLNode* rotateLeft(AVLNode* x) {
+
+    AVLNode* rotateLeft (AVLNode* x) {
         AVLNode* y = x->right;
         AVLNode* T2 = y->left;
-        // Thực hiện xoay
+
         y->left = x;
         x->right = T2;
-        // Cập nhật lại chiều cao
-        x->height = std::max(getHeight(x->left), getHeight(x->right)) + 1;
-        y->height = std::max(getHeight(y->left), getHeight(y->right)) + 1;
-        return y; // y là gốc mới
+
+        updateHeight( x );
+        updateHeight(y);
+        return y;
     }
-    // Giải phóng bộ nhớ khi hủy cây
-    void freeTree(AVLNode* node) {
+
+    AVLNode* rebalance( AVLNode* node) {
+        updateHeight(node);
+        int balance = getBalanceFactor (node);
+
+        if(balance > 1 && getBalanceFactor( node->left ) >= 0) {
+            return rotateRight(node);
+        }
+        if (balance > 1 && getBalanceFactor(node->left) < 0) {
+            node->left = rotateLeft(node->left );
+            return rotateRight(node);
+        }
+        if ( balance < -1 && getBalanceFactor(node->right) <= 0 ) {
+            return rotateLeft (node);
+        }
+        if (balance < -1 && getBalanceFactor(node->right) > 0) {
+            node->right = rotateRight( node->right);
+            return rotateLeft(node);
+        }
+        return node;
+    }
+
+    AVLNode* insertNode (AVLNode* node, int key, bool& inserted) {
+        if (node == nullptr) {
+            inserted = true;
+            return new AVLNode( key );
+        }
+
+        if ( key < node->key) {
+            node->left = insertNode(node->left, key, inserted);
+        } else if (key > node->key ) {
+            node->right = insertNode (node->right, key, inserted);
+        } else {
+            inserted = false;
+            return node;
+        }
+
+        return rebalance(node);
+    }
+
+    AVLNode* minValueNode(AVLNode* node ) const {
+        AVLNode* current = node;
+        while(current != nullptr && current->left != nullptr) {
+            current = current->left;
+        }
+        return current;
+    }
+
+    AVLNode* deleteNode(AVLNode* node, int key, bool& deleted) {
+        if (node == nullptr) {
+            deleted = false;
+            return nullptr;
+        }
+
+        if (key < node->key) {
+            node->left = deleteNode (node->left, key, deleted);
+        } else if ( key > node->key ) {
+            node->right = deleteNode( node->right, key, deleted);
+        } else {
+            deleted = true;
+            if (node->left == nullptr || node->right == nullptr) {
+                AVLNode* temp = node->left ? node->left : node->right;
+                delete node;
+                return temp;
+            } else {
+                AVLNode* temp = minValueNode(node->right );
+                node->key = temp->key;
+                bool dummy = false;
+                node->right = deleteNode(node->right, temp->key, dummy);
+            }
+        }
+
+        return rebalance( node );
+    }
+
+    void freeTree (AVLNode* node) {
         if (node == nullptr) return;
         freeTree(node->left);
-        freeTree(node->right);
+        freeTree (node->right);
         delete node;
     }
+
 public:
-    AVLTree() : root(nullptr) {}
-    ~AVLTree() {
+    AVLTree() : root( nullptr ) {}
+    ~AVLTree () {
         freeTree(root);
     }
+
     int getTreeHeight() const {
         return getHeight(root);
     }
-    // Các hàm chính sẽ hoàn thiện ở Tuần 3
-    void insert(int key) {
-        // TODO (Week 3): Cài đặt chèn và cân bằng lại bằng 4 trường hợp LL, RR, LR, RL
+
+    bool insert( int key) {
+        bool inserted = false;
+        root = insertNode(root, key, inserted );
+        return inserted;
     }
-    bool search(int key) const {
+
+    bool search (int key) const {
         AVLNode* current = root;
-        while (current != nullptr) {
+        while ( current != nullptr ) {
             if (key == current->key) return true;
             if (key < current->key) current = current->left;
             else current = current->right;
         }
         return false;
     }
-    void deleteKey(int key) {
-        // TODO (Week 3): Cài đặt xóa và cân bằng lại
+
+    int searchWithSteps(int key, bool& found ) const {
+        int steps = 0;
+        AVLNode* current = root;
+        while (current != nullptr) {
+            steps++;
+            if ( key == current->key ) {
+                found = true;
+                return steps;
+            }
+            if (key < current->key) current = current->left;
+            else current = current->right;
+        }
+        found = false;
+        return steps;
+    }
+
+    bool deleteKey (int key) {
+        bool deleted = false;
+        root = deleteNode(root, key, deleted);
+        return deleted;
     }
 };
+
 #endif

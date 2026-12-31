@@ -8,7 +8,7 @@
 #include "SkipList.hpp"
 #include "AVLTree.hpp"
 
-using Clock = std::chrono::high_resolution_clock;
+using Clock = std::chrono::steady_clock;
 
 double toMs( Clock::time_point start, Clock::time_point end ) {
     return std::chrono::duration<double, std::milli> (end - start).count();
